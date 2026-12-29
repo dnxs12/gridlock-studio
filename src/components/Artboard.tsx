@@ -240,14 +240,30 @@ export function Artboard({ state, computed, overlays }: ArtboardProps) {
           {/* Clean design content layer (matches exported SVG) */}
           <g data-layer="content">
             {logo && (
-              <image
-                x={logo.x}
-                y={logo.y}
-                width={logo.w}
-                height={logo.h}
-                href={logo.dataUrl}
-                preserveAspectRatio={logo.preserveAspectRatio}
-              />
+              <g>
+                {logo.plateFill && (
+                  <rect
+                    x={logo.x}
+                    y={logo.y}
+                    width={logo.w}
+                    height={logo.h}
+                    rx={3}
+                    ry={3}
+                    fill={logo.plateFill}
+                    stroke={logo.plateStroke ?? logo.plateFill}
+                    strokeWidth={1}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                )}
+                <image
+                  x={logo.innerX}
+                  y={logo.innerY}
+                  width={logo.innerW}
+                  height={logo.innerH}
+                  href={logo.dataUrl}
+                  preserveAspectRatio={logo.preserveAspectRatio}
+                />
+              </g>
             )}
 
             <text

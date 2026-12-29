@@ -11,6 +11,7 @@ import type {
   BrandTokens,
   ImageSlot,
   LogoCorner,
+  LogoPlate,
   MediaState,
   StudioCopy,
   StudioState,
@@ -27,6 +28,12 @@ interface ControlsProps {
 const LOGO_CORNERS: Array<{ id: LogoCorner; label: string }> = [
   { id: "top-left", label: "Top-left" },
   { id: "top-right", label: "Top-right" },
+];
+
+const LOGO_PLATES: Array<{ id: LogoPlate; label: string }> = [
+  { id: "none", label: "None" },
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
 ];
 
 const IMAGE_SLOTS: Array<{ id: ImageSlot; label: string }> = [
@@ -49,6 +56,7 @@ export function Controls({
   const [jsonError, setJsonError] = useState<string | null>(null);
   const [jsonFocused, setJsonFocused] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  const [dragTarget, setDragTarget] = useState<"logo" | "image" | null>(null);
 
   const jsonSectionRef = useRef<HTMLElement | null>(null);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
@@ -100,6 +108,25 @@ export function Controls({
     }
   };
 
+  const ingestFile = async (kind: "logo" | "image", file: File) => {
+    try {
+      const asset = await readUploadedAsset(file, kind);
+      setMediaError(null);
+      if (kind === "logo") {
+        onUpdateMedia({ logo: asset });
+      } else {
+        // Default full-bleed photos to a legible 40% scrim; keep split/column photos undimmed.
+        const nextScrim =
+          state.media.imageSlot === "full-bleed" && state.media.scrimOpacity === 0
+            ? 0.4
+            : state.media.scrimOpacity;
+        onUpdateMedia({ image: asset, scrimOpacity: nextScrim });
+      }
+    } catch (err) {
+      setMediaError(err instanceof Error ? err.message : "Could not load file");
+    }
+  };
+
   const handleFileChange = async (
     kind: "logo" | "image",
     event: React.ChangeEvent<HTMLInputElement>
@@ -107,17 +134,27 @@ export function Controls({
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+    await ingestFile(kind, file);
+  };
 
-    try {
-      const asset = await readUploadedAsset(file, kind);
-      setMediaError(null);
-      if (kind === "logo") {
-        onUpdateMedia({ logo: asset });
-      } else {
-        onUpdateMedia({ image: asset });
-      }
-    } catch (err) {
-      setMediaError(err instanceof Error ? err.message : "Could not load file");
+  const handleDrop = async (
+    kind: "logo" | "image",
+    event: React.DragEvent<HTMLButtonElement>
+  ) => {
+    event.preventDefault();
+    setDragTarget(null);
+    const file = event.dataTransfer.files?.[0];
+    if (!file) return;
+    await ingestFile(kind, file);
+  };
+
+  const handleSelectImageSlot = (slot: ImageSlot) => {
+    if (slot === "full-bleed" && state.media.scrimOpacity === 0) {
+      onUpdateMedia({ imageSlot: slot, scrimOpacity: 0.4 });
+    } else if (slot !== "full-bleed" && state.media.imageSlot === "full-bleed") {
+      onUpdateMedia({ imageSlot: slot, scrimOpacity: 0 });
+    } else {
+      onUpdateMedia({ imageSlot: slot });
     }
   };
 
@@ -343,13 +380,19 @@ export function Controls({
           <div className="upload-row">
             <button
               type="button"
-              className="upload-trigger"
+              className={`upload-trigger ${dragTarget === "logo" ? "is-drag-over" : ""}`}
               onClick={() => logoInputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragTarget("logo");
+              }}
+              onDragLeave={() => setDragTarget((prev) => (prev === "logo" ? null : prev))}
+              onDrop={(e) => void handleDrop("logo", e)}
             >
               {state.media.logo ? (
                 <span className="upload-filename">{state.media.logo.name}</span>
               ) : (
-                <span className="upload-placeholder">Choose SVG or PNG</span>
+                <span className="upload-placeholder">Choose or drop SVG/PNG</span>
               )}
             </button>
             {state.media.logo && (
@@ -366,24 +409,45 @@ export function Controls({
         </div>
 
         {state.media.logo && (
-          <div className="field">
-            <span className="field-label">Logo corner</span>
-            <div className="segmented full" role="group" aria-label="Logo corner">
-              {LOGO_CORNERS.map((corner) => (
-                <button
-                  key={corner.id}
-                  type="button"
-                  className={`segmented-btn ${
-                    state.media.logoCorner === corner.id ? "is-active" : ""
-                  }`}
-                  aria-pressed={state.media.logoCorner === corner.id}
-                  onClick={() => onUpdateMedia({ logoCorner: corner.id })}
-                >
-                  {corner.label}
-                </button>
-              ))}
+          <>
+            <div className="field">
+              <span className="field-label">Logo corner</span>
+              <div className="segmented full" role="group" aria-label="Logo corner">
+                {LOGO_CORNERS.map((corner) => (
+                  <button
+                    key={corner.id}
+                    type="button"
+                    className={`segmented-btn ${
+                      state.media.logoCorner === corner.id ? "is-active" : ""
+                    }`}
+                    aria-pressed={state.media.logoCorner === corner.id}
+                    onClick={() => onUpdateMedia({ logoCorner: corner.id })}
+                  >
+                    {corner.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+
+            <div className="field">
+              <span className="field-label">Logo plate</span>
+              <div className="segmented full" role="group" aria-label="Logo plate">
+                {LOGO_PLATES.map((plate) => (
+                  <button
+                    key={plate.id}
+                    type="button"
+                    className={`segmented-btn ${
+                      state.media.logoPlate === plate.id ? "is-active" : ""
+                    }`}
+                    aria-pressed={state.media.logoPlate === plate.id}
+                    onClick={() => onUpdateMedia({ logoPlate: plate.id })}
+                  >
+                    {plate.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
         )}
 
         <div className="field">
@@ -401,13 +465,19 @@ export function Controls({
           <div className="upload-row">
             <button
               type="button"
-              className="upload-trigger"
+              className={`upload-trigger ${dragTarget === "image" ? "is-drag-over" : ""}`}
               onClick={() => imageInputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragTarget("image");
+              }}
+              onDragLeave={() => setDragTarget((prev) => (prev === "image" ? null : prev))}
+              onDrop={(e) => void handleDrop("image", e)}
             >
               {state.media.image ? (
                 <span className="upload-filename">{state.media.image.name}</span>
               ) : (
-                <span className="upload-placeholder">Choose image</span>
+                <span className="upload-placeholder">Choose or drop image</span>
               )}
             </button>
             {state.media.image && (
@@ -436,7 +506,7 @@ export function Controls({
                       state.media.imageSlot === slot.id ? "is-active" : ""
                     }`}
                     aria-pressed={state.media.imageSlot === slot.id}
-                    onClick={() => onUpdateMedia({ imageSlot: slot.id })}
+                    onClick={() => handleSelectImageSlot(slot.id)}
                   >
                     {slot.label}
                   </button>

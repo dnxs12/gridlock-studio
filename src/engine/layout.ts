@@ -83,9 +83,10 @@ export const DEFAULT_STATE: StudioState = {
   media: {
     logo: null,
     logoCorner: "top-left",
+    logoPlate: "none",
     image: null,
     imageSlot: "framed-block",
-    scrimOpacity: 0.4,
+    scrimOpacity: 0,
   },
 };
 
@@ -473,38 +474,55 @@ export function computeLayout(state: StudioState): ComputedLayout {
     const maxCellH = isCompactLandscape
       ? snapUp(40, gridUnit, lock)
       : snapUp(preset.width >= 1920 ? 56 : 48, gridUnit, lock);
+    const hasPlate = media.logoPlate !== "none";
+    const platePadX = hasPlate ? (lock ? gridUnit : 8) : 0;
+    const platePadY = hasPlate ? (lock ? Math.max(4, gridUnit * 0.5) : 6) : 0;
+    const innerMaxW = roundMetric(Math.max(24, maxCellW - platePadX * 2));
+    const innerMaxH = roundMetric(Math.max(16, maxCellH - platePadY * 2));
+
     const natW = Math.max(1, media.logo.naturalWidth || 1);
     const natH = Math.max(1, media.logo.naturalHeight || 1);
     const aspect = natW / natH;
 
-    let logoW = maxCellW;
-    let logoH = logoW / aspect;
-    if (logoH > maxCellH) {
-      logoH = maxCellH;
-      logoW = logoH * aspect;
+    let innerW = innerMaxW;
+    let innerH = innerW / aspect;
+    if (innerH > innerMaxH) {
+      innerH = innerMaxH;
+      innerW = innerH * aspect;
     }
 
-    const snappedLogoW = lock
-      ? Math.max(gridUnit * 2, Math.min(maxCellW, roundMetric(logoW)))
-      : roundMetric(logoW);
-    const snappedLogoH = lock
-      ? Math.max(gridUnit * 2, Math.min(maxCellH, snapNearest(logoH, gridUnit, false)))
-      : roundMetric(logoH);
+    const snappedInnerW = roundMetric(Math.max(16, Math.min(innerMaxW, innerW)));
+    const snappedInnerH = roundMetric(Math.max(12, Math.min(innerMaxH, innerH)));
+    const boxW = roundMetric(snappedInnerW + platePadX * 2);
+    const boxH = roundMetric(snappedInnerH + platePadY * 2);
 
     const logoX =
       media.logoCorner === "top-left"
         ? safeX
-        : roundMetric(safeX + safeW - snappedLogoW);
+        : roundMetric(safeX + safeW - boxW);
     const logoY = safeY;
-    const logoOverflowReasons = checkBounds(logoX, logoY, snappedLogoW, snappedLogoH);
+    const logoOverflowReasons = checkBounds(logoX, logoY, boxW, boxH);
+
+    const plateFill =
+      media.logoPlate === "light"
+        ? "#FAFAF8"
+        : media.logoPlate === "dark"
+          ? "#141413"
+          : null;
+    const plateStroke =
+      media.logoPlate === "light"
+        ? "#D6D6D0"
+        : media.logoPlate === "dark"
+          ? "#2E2E2B"
+          : null;
 
     logoLayout = {
       id: "logo",
       label: "Logo",
       x: roundMetric(logoX),
       y: roundMetric(logoY),
-      w: roundMetric(snappedLogoW),
-      h: roundMetric(snappedLogoH),
+      w: boxW,
+      h: boxH,
       colStart: logoSpan.colStart,
       colEnd: logoSpan.colEnd,
       colSpanLabel: formatColSpan(logoSpan.colStart, logoSpan.colEnd),
@@ -513,16 +531,27 @@ export function computeLayout(state: StudioState): ComputedLayout {
       overflowReasons: logoOverflowReasons,
       dataUrl: media.logo.dataUrl,
       corner: media.logoCorner,
+      plate: media.logoPlate,
+      plateFill,
+      plateStroke,
+      innerX: roundMetric(logoX + platePadX),
+      innerY: roundMetric(logoY + platePadY),
+      innerW: snappedInnerW,
+      innerH: snappedInnerH,
       preserveAspectRatio:
-        media.logoCorner === "top-left" ? "xMinYMid meet" : "xMaxYMid meet",
+        hasPlate
+          ? "xMidYMid meet"
+          : media.logoCorner === "top-left"
+            ? "xMinYMid meet"
+            : "xMaxYMid meet",
     };
 
     const gapAfterLogo = lock
       ? gridUnit * (isCompactLandscape ? 2 : 3)
       : roundMetric(gridUnit * (isCompactLandscape ? 2 : 2.8));
     contentTopY = baselineSnap
-      ? snapUp(logoY + maxCellH + gapAfterLogo, gridUnit, true)
-      : roundMetric(logoY + maxCellH + gapAfterLogo);
+      ? snapUp(logoY + Math.max(maxCellH, boxH) + gapAfterLogo, gridUnit, true)
+      : roundMetric(logoY + Math.max(maxCellH, boxH) + gapAfterLogo);
   }
 
   // Determine the horizontal column budget available to typography and CTA.
@@ -1149,9 +1178,14 @@ export function renderStandaloneSvg(
   lines.push(`  <g data-layer="content">`);
 
   if (logo) {
+    if (logo.plateFill) {
+      lines.push(
+        `    <rect x="${logo.x}" y="${logo.y}" width="${logo.w}" height="${logo.h}" rx="3" ry="3" fill="${logo.plateFill}" stroke="${logo.plateStroke ?? logo.plateFill}" stroke-width="1" />`
+      );
+    }
     const safeLogoHref = escapeXml(logo.dataUrl);
     lines.push(
-      `    <image x="${logo.x}" y="${logo.y}" width="${logo.w}" height="${logo.h}" href="${safeLogoHref}" xlink:href="${safeLogoHref}" preserveAspectRatio="${logo.preserveAspectRatio}" />`
+      `    <image x="${logo.innerX}" y="${logo.innerY}" width="${logo.innerW}" height="${logo.innerH}" href="${safeLogoHref}" xlink:href="${safeLogoHref}" preserveAspectRatio="${logo.preserveAspectRatio}" />`
     );
   }
 

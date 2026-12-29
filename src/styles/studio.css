@@ -524,6 +524,12 @@ textarea {
   border-color: #c2c2bb;
 }
 
+.upload-trigger.is-drag-over {
+  border-style: dashed;
+  border-color: var(--constraint-accent);
+  background-color: #fdf4f1;
+}
+
 .upload-trigger:focus-visible,
 .upload-clear-btn:focus-visible {
   outline: 1px solid var(--constraint-accent);

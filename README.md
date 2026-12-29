@@ -1,6 +1,6 @@
-# Constraint-Locked Brand Layout Studio
+# Gridlock Studio — Constraint-Locked Brand Layout Engine
 
-**Constraint-Locked Brand Layout Studio** is a parametric, token-driven layout engine built for the **Create** stage of my TKS AI Focus project (*Beyond the Prompt*). Instead of prompting an image generator and hoping text, logos, and margins line up, it enforces brand constraints mathematically on a grid and exports clean, production-ready SVG and 2× PNG artwork.
+**Gridlock Studio** is a parametric, token-driven layout engine built for the **Create** stage of my TKS AI Focus project (*Beyond the Prompt*). Instead of prompting an image generator and hoping text, logos, and margins line up, it enforces brand constraints mathematically on a grid and exports clean, production-ready SVG and 2× PNG artwork.
 
 ---
 
@@ -11,7 +11,9 @@
   - Configurable grid unit (`8`, `12`, or `16` px), column count (`4`, `6`, `8`, or `12`), outer margins, type scale, alignment (`left`, `center`, `grid-edge`), baseline snapping, and grid locking.
   - Real-time collision & boundary checks (`overflows`, `overlaps`, `overflowReasons`) reported per element (`headline`, `subhead`, `divider`, `cta`, `logo`, `image`).
   - Automatic WCAG-inspired contrast calculation (`getRelativeLuminance`, `pickContrastText`) so text stays readable on custom accent and background tokens.
-- **Logo & Image Slots (`src/engine/media.ts`)**: Upload custom logos (`top-left` / `top-right`) and photography (`full-bleed`, `right-split`, or `framed-block`) with adjustable scrim opacity.
+- **Logo Backing Plates & Drag-and-Drop Media (`src/engine/media.ts`)**:
+  - Upload or **drag-and-drop** custom logos (`top-left` / `top-right`) with optional **Light**, **Dark**, or **None** rounded backing plates, balanced inner padding, and crisp border strokes in both live preview and SVG export.
+  - Place photography in `full-bleed`, `right-split`, or `framed-block` slots with automatic legible scrim defaults (`40%` on full-bleed photos).
 - **Live Overlays & Token Inspector**: Toggle grid lines, margins, and crosshairs; inspect computed coordinates and column spans; and edit/validate raw JSON brand tokens (`stateToRawJson` / `parseRawJsonTokens`).
 - **Clean Export Suite**: Export crisp standalone vector SVGs (`renderStandaloneSvg` / `downloadSvg`) and 2× high-resolution PNGs (`downloadPng2x`).
 

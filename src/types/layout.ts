@@ -8,6 +8,8 @@ export type AlignmentMode = "left" | "center" | "grid-edge";
 
 export type LogoCorner = "top-left" | "top-right";
 
+export type LogoPlate = "none" | "light" | "dark";
+
 export type ImageSlot = "full-bleed" | "right-split" | "framed-block";
 
 export interface UploadedAsset {
@@ -21,6 +23,7 @@ export interface UploadedAsset {
 export interface MediaState {
   logo: UploadedAsset | null;
   logoCorner: LogoCorner;
+  logoPlate: LogoPlate;
   image: UploadedAsset | null;
   imageSlot: ImageSlot;
   scrimOpacity: number;
@@ -128,6 +131,13 @@ export interface LogoLayout extends ComputedElement {
   id: "logo";
   dataUrl: string;
   corner: LogoCorner;
+  plate: LogoPlate;
+  plateFill: string | null;
+  plateStroke: string | null;
+  innerX: number;
+  innerY: number;
+  innerW: number;
+  innerH: number;
   preserveAspectRatio: string;
 }
 
